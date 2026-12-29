@@ -1,118 +1,189 @@
-function loadScript(script, dependentName) {
-  var bodyTag = document.getElementsByTagName('body')[0];
-  var appendScript = document.createElement('script');
+'use strict';
 
-  var dependentScripts;
-  var i;
-  var totalLength;
-
-  if (typeof script === 'object') {
-    if (script.url) {
-      appendScript.src = script.url;
-
-      if (script.async) {
-        appendScript.async = true;
-      }
-
-      if (script.referrerPolicy) {
-        appendScript.referrerPolicy = script.referrerPolicy;
-      }
-    } else if (script.inline) {
-      appendScript.innerHTML = script.inline;
-    } else {
-      return;
-    }
-
-    if (script.id) {
-      appendScript.id = script.id;
-    }
-
-    if (script.nomodule) {
-      appendScript.noModule = true;
-    }
-  } else {
-    appendScript.src = script;
-  }
-
-  if (dependentName !== '') {
-    document.getElementById(dependentName).addEventListener('load', function() {
-      bodyTag.appendChild(appendScript);
-
-      if (typeof script === 'object' && script.dependentScripts && script.dependentScripts.length > 0) {
-        dependentName = '';
-        if (appendScript.id) {
-          dependentName = appendScript.id;
-        }
-
-        dependentScripts = script.dependentScripts;
-        totalLength = dependentScripts.length;
-        for (i = 0; i < totalLength; i += 1) {
-          loadScript(dependentScripts[i], dependentName);
-        }
-      }
-    });
-  } else {
-    bodyTag.appendChild(appendScript);
-
-    if (typeof script === 'object' && script.dependentScripts && script.dependentScripts.length > 0) {
-      dependentName = '';
-      if (appendScript.id) {
-        dependentName = appendScript.id;
-      }
-
-      dependentScripts = script.dependentScripts;
-      totalLength = dependentScripts.length;
-      for (i = 0; i < totalLength; i += 1) {
-        loadScript(dependentScripts[i], dependentName);
-      }
-    }
-  }
-
-  return;
+/**
+ * Whether the code runs in a browser, so server rendering (for example Next.js) doesn't fail.
+ * @returns {boolean}
+ */
+function hasDocument() {
+  return typeof document !== 'undefined' && typeof document.createElement === 'function';
 }
 
-function addStylesheets(stylePaths) {
-  var headerTag = document.getElementsByTagName('head')[0];
+/**
+ * Copies the optional attributes that scripts and stylesheets share.
+ * @param {HTMLElement} element The script, link or style element.
+ * @param {Object} options The options passed in.
+ */
+function setSharedAttributes(element, options) {
+  if (options.id) {
+    element.id = options.id;
+  }
 
-  var appendStyle;
+  if (options.nonce) {
+    element.setAttribute('nonce', options.nonce);
+  }
+
+  // set as attributes, which every browser understands
+  if (options.crossOrigin) {
+    element.setAttribute('crossorigin', options.crossOrigin);
+  }
+
+  if (options.integrity) {
+    element.setAttribute('integrity', options.integrity);
+  }
+
+  if (options.referrerPolicy) {
+    element.setAttribute('referrerpolicy', options.referrerPolicy);
+  }
+}
+
+/**
+ * Appends the scripts that depend on a script that has just loaded.
+ * @param {Array} dependentScripts The dependent scripts.
+ */
+function loadDependents(dependentScripts) {
   var i;
-  var totalLength;
 
-  if (stylePaths.length > 0) {
-    totalLength = stylePaths.length;
-    for (i = 0; i < totalLength; i++) {
-      if (typeof stylePaths[i] === 'object') {
-        if (stylePaths[i].href) {
-          appendStyle = document.createElement('link');
-          appendStyle.rel = 'stylesheet';
-          appendStyle.type = 'text/css';
-          appendStyle.href = stylePaths[i].href;
-        } else {
-          appendStyle = document.createElement('style');
-          appendStyle.innerHTML = stylePaths[i].inline;
-        }
-      } else {
+  for (i = 0; i < dependentScripts.length; i += 1) {
+    loadScript(dependentScripts[i]);
+  }
+}
+
+/**
+ * Creates a script element and appends it to the body. Its `dependentScripts` are appended
+ * once it has loaded (an inline script runs at once, so its dependents follow straight away).
+ * @param {string|Object} script A URL, or an object with `url` or `inline` and optional attributes.
+ * @returns {HTMLScriptElement|undefined} The script element, or nothing if it couldn't be created.
+ */
+function loadScript(script) {
+  var appendScript;
+  var isInline = false;
+  var options = script;
+  var dependents;
+
+  if (typeof script === 'string') {
+    options = { 'url': script };
+  }
+
+  if (!options || typeof options !== 'object' || (!options.url && typeof options.inline !== 'string')) {
+    return undefined;
+  }
+
+  appendScript = document.createElement('script');
+
+  if (options.url) {
+    appendScript.src = options.url;
+
+    if (options.async) {
+      appendScript.async = true;
+    }
+  } else {
+    isInline = true;
+    appendScript.textContent = options.inline;
+  }
+
+  if (options.type) {
+    appendScript.type = options.type;
+  }
+
+  if (options.nomodule) {
+    appendScript.setAttribute('nomodule', '');
+  }
+
+  setSharedAttributes(appendScript, options);
+
+  dependents = Array.isArray(options.dependentScripts) ? options.dependentScripts : [];
+
+  if (dependents.length > 0 && !isInline) {
+    // listen before appending, so a cached script can't load before the listener is there
+    appendScript.addEventListener('load', function () {
+      loadDependents(dependents);
+    });
+  }
+
+  document.body.appendChild(appendScript);
+
+  if (dependents.length > 0 && isInline) {
+    // inline scripts run as soon as they are appended and fire no "load" event
+    loadDependents(dependents);
+  }
+
+  return appendScript;
+}
+
+/**
+ * Appends stylesheet links and inline styles to the head.
+ * @param {Array<string|Object>} stylePaths URLs, or objects with `href` (or `url`) or `inline`.
+ * @returns {HTMLElement[]} The elements that were added.
+ */
+function addStylesheets(stylePaths) {
+  var added = [];
+  var appendStyle;
+  var item;
+  var href;
+  var i;
+
+  if (!hasDocument() || !Array.isArray(stylePaths)) {
+    return added;
+  }
+
+  for (i = 0; i < stylePaths.length; i += 1) {
+    item = typeof stylePaths[i] === 'string' ? { 'href': stylePaths[i] } : stylePaths[i];
+    appendStyle = null;
+
+    if (item && typeof item === 'object') {
+      href = item.href || item.url;
+
+      if (href) {
         appendStyle = document.createElement('link');
         appendStyle.rel = 'stylesheet';
-        appendStyle.type = 'text/css';
-        appendStyle.href = stylePaths[i];
-      }
+        appendStyle.href = href;
 
-      headerTag.appendChild(appendStyle);
+        if (item.media) {
+          appendStyle.media = item.media;
+        }
+      } else if (typeof item.inline === 'string') {
+        appendStyle = document.createElement('style');
+        appendStyle.textContent = item.inline;
+
+        if (item.media) {
+          appendStyle.media = item.media;
+        }
+      }
+    }
+
+    if (appendStyle) {
+      setSharedAttributes(appendStyle, item);
+      document.head.appendChild(appendStyle);
+      added.push(appendStyle);
     }
   }
+
+  return added;
 }
 
+/**
+ * Appends scripts to the body. A script's `dependentScripts` are appended once it has loaded.
+ * @param {Array<string|Object>} scriptPaths URLs, or objects with `url` or `inline`.
+ * @returns {HTMLScriptElement[]} The top-level script elements that were added.
+ */
 function addScripts(scriptPaths) {
+  var added = [];
+  var element;
   var i;
-  var totalLength;
 
-  if (scriptPaths.length > 0) {
-    totalLength = scriptPaths.length;
-    for (i = 0; i < totalLength; i += 1) {
-      loadScript(scriptPaths[i], '');
+  if (!hasDocument() || !Array.isArray(scriptPaths)) {
+    return added;
+  }
+
+  for (i = 0; i < scriptPaths.length; i += 1) {
+    element = loadScript(scriptPaths[i]);
+
+    if (element) {
+      added.push(element);
     }
   }
+
+  return added;
 }
 
 exports.appendStylesheets = addStylesheets;
