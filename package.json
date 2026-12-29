@@ -1,27 +1,61 @@
 {
   "name": "append-files",
-  "version": "1.0.0",
-  "description": "Append CSS files in head and JS files in body tag.",
+  "version": "1.1.0",
+  "description": "Append stylesheets and inline CSS to the head, and scripts and inline JavaScript to the body, with dependent scripts loaded in order.",
   "main": "index.js",
+  "types": "types/index.d.ts",
+  "files": [
+    "LICENSE",
+    "index.js",
+    "types/index.d.ts"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "lint": "eslint .",
+    "test": "node --test test/all.js && tsd",
+    "test:tsd": "tsd"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/samiahmedsiddiqui/append-files.git"
+    "url": "git+https://github.com/samiahmedsiddiqui/append-files.git"
   },
   "keywords": [
-    "react",
-    "css",
-    "js",
+    "append",
+    "load-script",
+    "load-css",
+    "stylesheet",
     "inline-css",
     "inline-script",
-    "react-components"
+    "dependent-scripts",
+    "csp-nonce",
+    "subresource-integrity",
+    "react"
   ],
-  "author": "Sami Ahmed Siddiqui <sami.siddiqui@yasglobal.com> (https://www.yasglobal.com/)",
+  "author": {
+    "name": "TrunkCode",
+    "url": "https://www.trunkcode.com/"
+  },
   "license": "ISC",
   "bugs": {
     "url": "https://github.com/samiahmedsiddiqui/append-files/issues"
   },
-  "homepage": "https://github.com/samiahmedsiddiqui/append-files#readme"
+  "homepage": "https://www.trunkcode.com/products/append-files/",
+  "engines": {
+    "node": ">=18"
+  },
+  "tsd": {
+    "compilerOptions": {
+      "lib": [
+        "dom",
+        "es2018"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "jsdom": "31.3.0",
+    "tsd": "0.33.0",
+    "typescript": "5.9.3"
+  }
 }
