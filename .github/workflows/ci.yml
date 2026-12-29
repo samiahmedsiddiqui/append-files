@@ -19,7 +19,7 @@ jobs:
     name: CI
     uses: trunkcode/npm-package-tools/.github/workflows/ci.yml@v1
     with:
-      node-versions: '["20","22","24"]'
+      node-versions: '["22","24"]'
       os: '["ubuntu-latest"]'
     permissions:
       contents: read
