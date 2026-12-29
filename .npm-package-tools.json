@@ -1,0 +1,9 @@
+{
+	"nodeVersions": [
+		"22",
+		"24"
+	],
+	"os": [
+		"ubuntu-latest"
+	]
+}

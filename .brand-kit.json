@@ -1,0 +1,25 @@
+{
+	"name": "append-files",
+	"platform": "npm",
+	"description": "Append stylesheets and inline CSS to the head, and scripts and inline JavaScript to the body, with dependent scripts loaded in order.",
+	"tagline": "Add stylesheets and scripts to a page, in order",
+	"author": {
+		"name": "TrunkCode",
+		"url": "https://www.trunkcode.com/"
+	},
+	"homepage": "https://www.trunkcode.com/products/append-files/",
+	"topics": [
+		"npm-package",
+		"append",
+		"load-script",
+		"load-css",
+		"stylesheet",
+		"inline-css",
+		"inline-script",
+		"dependent-scripts",
+		"csp-nonce",
+		"subresource-integrity",
+		"react"
+	],
+	"license": "ISC"
+}
